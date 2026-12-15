@@ -13,6 +13,7 @@ use parquet::schema::types::ColumnPath;
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::pybacked::PyBackedStr;
+#[cfg(feature = "async")]
 use pyo3_arrow::error::PyArrowResult;
 use pyo3_arrow::export::Arro3RecordBatchReader;
 use pyo3_arrow::input::AnyRecordBatch;
@@ -20,6 +21,7 @@ use pyo3_arrow::PyRecordBatchReader;
 #[cfg(feature = "async")]
 use pyo3_object_store::PyObjectStore;
 
+use crate::error::Arro3IoResult;
 use crate::utils::{FileReader, FileWriter};
 
 #[pyfunction]
@@ -27,15 +29,15 @@ use crate::utils::{FileReader, FileWriter};
 pub fn read_parquet(
     file: FileReader,
     batch_size: Option<usize>,
-) -> PyArrowResult<Arro3RecordBatchReader> {
-    let mut builder = ParquetRecordBatchReaderBuilder::try_new(file).unwrap();
+) -> Arro3IoResult<Arro3RecordBatchReader> {
+    let mut builder = ParquetRecordBatchReaderBuilder::try_new(file)?;
 
     if let Some(batch_size) = batch_size {
         builder = builder.with_batch_size(batch_size);
     }
 
     let metadata = builder.schema().metadata().clone();
-    let reader = builder.build().unwrap();
+    let reader = builder.build()?;
 
     // Add source schema metadata onto reader's schema. The original schema is not valid
     // with a given column projection, but we want to persist the source's metadata.
@@ -203,7 +205,7 @@ pub(crate) fn write_parquet(
     skip_arrow_metadata: bool,
     write_batch_size: Option<usize>,
     writer_version: Option<PyWriterVersion>,
-) -> PyArrowResult<()> {
+) -> Arro3IoResult<()> {
     let mut props = WriterProperties::builder();
 
     if let Some(writer_version) = writer_version {
@@ -274,11 +276,10 @@ pub(crate) fn write_parquet(
     let writer_options = ArrowWriterOptions::new()
         .with_properties(props.build())
         .with_skip_arrow_metadata(skip_arrow_metadata);
-    let mut writer =
-        ArrowWriter::try_new_with_options(file, reader.schema(), writer_options).unwrap();
+    let mut writer = ArrowWriter::try_new_with_options(file, reader.schema(), writer_options)?;
     for batch in reader {
-        writer.write(&batch?).unwrap();
+        writer.write(&batch?)?;
     }
-    writer.close().unwrap();
+    writer.close()?;
     Ok(())
 }
