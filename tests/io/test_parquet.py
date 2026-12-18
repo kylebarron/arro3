@@ -124,3 +124,14 @@ def test_string_view():
 
     table_retour = read_parquet(bio).read_all()
     assert table == table_retour
+
+
+def test_read_parquet_invalid_file():
+    with pytest.raises(Exception, match="Corrupt footer"):
+        read_parquet(BytesIO(b"not a parquet file"))
+
+
+def test_write_parquet_unsupported_type():
+    table = pa.table({"a": pa.array([(1, 2, 3)], pa.month_day_nano_interval())})
+    with pytest.raises(Exception, match="not yet implemented"):
+        write_parquet(table, BytesIO())
