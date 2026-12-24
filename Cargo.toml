@@ -39,7 +39,7 @@ pyo3 = { version = "0.30", features = ["macros", "indexmap"] }
 pyo3-arrow = { path = "pyo3-arrow" }
 pyo3-async-runtimes = { version = "0.30", features = ["tokio-runtime"] }
 pyo3-bytes = "0.8"
-pyo3-file = "0.18"
+pyo3-file = "0.19"
 pyo3-object_store = "0.13"
 thiserror = "2.0.18"
 
